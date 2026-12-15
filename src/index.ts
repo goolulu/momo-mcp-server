@@ -16,6 +16,13 @@ function startup() {
 const { service, remote } = startup();
 if (remote) {
   httpApp(service, remote).listen(remote.port, "127.0.0.1", () =>
-    console.error("MCP HTTP listening on loopback", remote.port),
+    console.error(
+      "MCP HTTP listening on loopback",
+      remote.port,
+      "auth",
+      remote.mode,
+      "writes",
+      service.cfg.writes,
+    ),
   );
 } else await service.tools().server().connect(new StdioServerTransport());

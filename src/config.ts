@@ -1,4 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+
+/** Select exactly one credential type for the HTTP listener. */
+export enum HttpAuthMode {
+  OAuth = "oauth",
+  Token = "token",
+}
+
 /** Process-local settings. Never serialize this object to a log or a tool response. */
 export interface Config {
   token: string;

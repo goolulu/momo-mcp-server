@@ -4,7 +4,8 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-export async function remote(service, context) {
+
+async function listener(context) {
   const host = createServer();
   host.listen(0, "127.0.0.1");
   await once(host, "listening");
@@ -14,6 +15,33 @@ export async function remote(service, context) {
   });
   const base = "http://127.0.0.1:" + host.address().port;
   const resource = base.replace("http:", "https:") + "/mcp";
+  async function connect(token) {
+    const client = new Client({ name: "local-test", version: "1" });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(base + "/mcp"), {
+        requestInit: { headers: { Authorization: "Bearer " + token } },
+      }),
+    );
+    context.after(() => client.close());
+    return client;
+  }
+  return { host, base, resource, connect };
+}
+
+export const fixedToken = "test-only-credential-for-fixed-token-mode";
+export async function fixedRemote(service, context) {
+  const { host, base, resource, connect } = await listener(context);
+  const cfg = remoteConfig({
+    MCP_RESOURCE: resource,
+    MCP_AUTH_MODE: "token",
+    MCP_FIXED_TOKEN: fixedToken,
+  });
+  host.on("request", httpApp(service, cfg));
+  return { base, connect: () => connect(fixedToken) };
+}
+
+export async function remote(service, context) {
+  const { host, base, resource, connect: connectWithToken } = await listener(context);
   const issuer = "https://issuer.test/";
   const cfg = remoteConfig({
     MCP_RESOURCE: resource,
@@ -43,16 +71,6 @@ export async function remote(service, context) {
       .setProtectedHeader({ alg: "ES256" })
       .sign(key);
   }
-  async function connect(scope) {
-    const client = new Client({ name: "local-test", version: "1" });
-    const token = await sign(scope ? { scope } : {});
-    await client.connect(
-      new StreamableHTTPClientTransport(new URL(base + "/mcp"), {
-        requestInit: { headers: { Authorization: "Bearer " + token } },
-      }),
-    );
-    context.after(() => client.close());
-    return client;
-  }
+  const connect = async (scope) => connectWithToken(await sign(scope ? { scope } : {}));
   return { base, issuer, resource, connect, sign };
 }

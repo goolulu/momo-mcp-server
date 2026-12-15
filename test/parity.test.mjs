@@ -5,7 +5,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { remote } from "./remote.mjs";
+import { fixedRemote, remote } from "./remote.mjs";
 import { fixture, materials } from "./fixture.mjs";
 import routes from "./openapi-routes.json" with { type: "json" };
 
@@ -107,15 +107,17 @@ for (const write of [false, true])
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line));
-    const seen = [];
-    const { service } = fixture(write, (x) => seen.push(JSON.parse(JSON.stringify(x))));
-    const { connect } = await remote(service, ctx);
-    assert.deepEqual(await session(await connect(), write), actual);
-    assert.deepEqual(seen, captured);
-    const visited = new Set(seen.map((r) => r.route));
+    for (const start of [remote, fixedRemote]) {
+      const seen = [];
+      const { service } = fixture(write, (x) => seen.push(JSON.parse(JSON.stringify(x))));
+      const { connect } = await start(service, ctx);
+      assert.deepEqual(await session(await connect(), write), actual);
+      assert.deepEqual(seen, captured);
+    }
+    const visited = new Set(captured.map((r) => r.route));
     if (write) assert.deepEqual(visited, new Set(Object.keys(routes)));
     else assert.equal(visited.size, 21);
-    const writes = seen.filter(
+    const writes = captured.filter(
       (r) =>
         !r.route.startsWith("GET ") &&
         !/\/(query|get_today_items|query_study_records|get_study_progress)$/.test(r.route),

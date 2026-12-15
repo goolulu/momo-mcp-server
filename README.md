@@ -61,12 +61,37 @@ codex mcp get maimemo
 
 上传用 `preview_markji_upload`，传 filename、mime、base64 和可选 deck_id。只用明确授权、可放进对话的文件，不能给服务器路径或 URL。上限默认 1 MiB，可配置为 1 到 16777216 字节，客户端也有限制。确认目标、可见性和摘要后执行 `apply_markji_change`。媒体引用用真实文件 ID，另行预览确认建卡。临时链接不可分享，查询有效期 expires 单位秒，默认 30 天。multipart 按接口文字说明实现，模拟测试核对字段和字节，尚无真人账号上传验收。
 
+## 固定 Token 远程接入
+
+适用于 Codex CLI 等支持自定义 Bearer 请求头的客户端。每个 HTTP 进程只启用一种认证方式，省略 `MCP_AUTH_MODE` 时沿用 OAuth。需要 ChatGPT OAuth 授权的部署按[下一节](#chatgpt-远程入口)配置。stdio 不受此设置影响。
+
+1. 按[本地启动](#codex-cli-本地启动)的前两步安装、构建并准备服务端 `.env`。在本机用 `openssl rand -hex 32` 生成独立的随机令牌，安全保存到服务端的 `MCP_FIXED_TOKEN` 和客户端的密钥管理器。服务端配置如下，两个空值分别填入对应凭证。此模式无需 `MCP_ISSUER`、`MCP_JWKS_URI` 或 `MCP_SUBJECT`。
+
+```dotenv
+MAIMEMO_TOKEN=
+MAIMEMO_ENABLE_WRITES=false
+MCP_AUTH_MODE=token
+MCP_FIXED_TOKEN=
+MCP_RESOURCE=https://mcp.example.com/mcp
+PORT=3000
+```
+
+2. 将域名替换为自己的 HTTPS 域名。执行 `node --env-file=.env dist/index.js http`，用同机反向代理将 `/mcp` 转发到 `127.0.0.1:3000`，保留 Host、Authorization 和 Origin，关闭凭证和请求正文日志。可复用下节的 Caddy 示例。若客户端发送 Origin，请在 `MCP_ORIGINS` 中列出允许的 HTTPS 来源，用逗号分隔。
+3. 客户端每次请求都要带 `Authorization: Bearer <固定令牌>`，禁止将令牌放进 URL。以 Codex CLI 为例，将固定令牌原值注入启动 Codex 的环境变量 `MAIMEMO_MCP_TOKEN`，然后注册并重启客户端。客户端无需接触墨墨凭证。
+
+```bash
+codex mcp add maimemo-remote --url https://mcp.example.com/mcp --bearer-token-env-var MAIMEMO_MCP_TOKEN
+```
+
+4. 在 `/mcp` 检查默认的 19 个只读工具。缺失或错误的令牌返回 401。固定令牌至少需要 32 个 [Bearer 字符](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1)（不计末尾填充符），不能与 `MAIMEMO_TOKEN` 相同。所有持有者共享同一个身份，开启 `MAIMEMO_ENABLE_WRITES=true` 后均可访问全部 31 个工具，写入仍需预览和确认。
+5. 令牌不会自动过期。轮换时替换服务端 `MCP_FIXED_TOKEN` 并重启服务，确认旧值返回 401，再更新客户端环境变量并重启客户端。执行 `codex mcp remove maimemo-remote` 只会移除本机注册。要立即停止访问，可关停服务。
+
 ## ChatGPT 远程入口
 
 使用本人控制的域名、受信任 TLS 证书和外部身份服务。官方说明见 [OAuth](https://developers.openai.com/apps-sdk/build/auth/) 和 [添加自定义 MCP](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt/)。本服务只充当资源服务器，不收集登录密码，也不提供身份服务。要求账号允许添加自定义 MCP。
 
 1. 在身份服务配置 OAuth 授权码 + PKCE S256，预注册 ChatGPT 客户端，按管理页实际显示的回调地址精确放行。允许 resource 指向完整的 HTTPS /mcp 地址。身份服务应提供授权服务器发现文档及 JWKS，签发 RS256 或 ES256 签名的短期 JWT access token，包含 exp、iss、sub、aud 和空格分隔的 scope。只授权本人，读取需 study.read，写入再加 study.write。不要将墨墨凭证作为 OAuth 凭证。
-2. 用独立的环境文件配置 .env.example 中各项。MCP_RESOURCE 必须匹配 aud（如 https://mcp.example.com/mcp），MCP_ISSUER 精确匹配 iss，保留尾部斜杠差异。MCP_JWKS_URI 指向身份服务公钥，MCP_SUBJECT 是本人的固定 sub，MCP_ORIGINS 用逗号分隔允许的 HTTPS 来源。保持默认只读。运行 `node --env-file=.env dist/index.js http`，只监听 127.0.0.1，默认端口 3000。预览、限流和游标要求同一进程。
+2. 用独立的环境文件配置 `.env.example` 中的公共项和 OAuth 项，保持 `MCP_AUTH_MODE=oauth`。MCP_RESOURCE 必须匹配 aud（如 https://mcp.example.com/mcp），MCP_ISSUER 精确匹配 iss，保留尾部斜杠差异。MCP_JWKS_URI 指向身份服务公钥，MCP_SUBJECT 是本人的固定 sub，MCP_ORIGINS 用逗号分隔允许的 HTTPS 来源。保持默认只读。运行 `node --env-file=.env dist/index.js http`，只监听 127.0.0.1，默认端口 3000。预览、限流和游标要求同一进程。
 3. 在同机配置反向代理，保留 Host、Authorization 和 Origin，禁止记录请求正文和令牌。以下 Caddy 示例需换成实际域名。不要将本项目目录作为静态目录提供。
 
 ```caddyfile

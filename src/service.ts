@@ -2,8 +2,15 @@ import { registerMarkji, Pages } from "./markji.js";
 import { registerContent } from "./content.js";
 import { registerStudy, registerPlan } from "./study.js";
 import { Api } from "./api.js";
-import type { Config } from "./config.js";
+import { type Config, HttpAuthMode } from "./config.js";
 import { Tools, Previews } from "./tools.js";
+
+/** Verified identity and permissions for one HTTP request. Never carry the credential into tools. */
+interface Caller {
+  mode: HttpAuthMode;
+  subject: string;
+  canWrite: boolean;
+}
 
 /** Keep quotas and short-lived actions across stateless HTTP requests. */
 export class Service {
@@ -13,13 +20,13 @@ export class Service {
     readonly cfg: Config,
     private api = new Api(cfg),
   ) {}
-  tools(subject?: string, canWrite = true) {
+  tools(caller?: Caller) {
     const tools = new Tools(
       this.api,
       this.actions,
-      subject ?? "local",
-      canWrite && this.cfg.writes,
-      subject !== undefined,
+      caller?.subject ?? "local",
+      this.cfg.writes && (!caller || caller.canWrite),
+      caller?.mode === HttpAuthMode.OAuth,
     );
     registerStudy(tools);
     registerPlan(tools);

@@ -1,4 +1,4 @@
-import { remote } from "./remote.mjs";
+import { fixedRemote, fixedToken, remote } from "./remote.mjs";
 import { mock } from "./helpers.mjs";
 import { generateKeyPair } from "jose";
 import { remoteConfig } from "../dist/http.js";
@@ -39,7 +39,9 @@ test("OAuth discovery, signed identity, scopes, origins and stateless MCP", asyn
     assert.equal(res.status, status);
   }
   const read = await connect("study.read");
-  assert.equal((await read.listTools()).tools.length, 19);
+  const { tools } = await read.listTools();
+  assert.equal(tools.length, 19);
+  assert.deepEqual(tools[0]._meta.securitySchemes, [{ type: "oauth2", scopes: ["study.read"] }]);
   for (const name of [
     "apply_study_change",
     "preview_notepad_change",
@@ -55,4 +57,55 @@ test("OAuth discovery, signed identity, scopes, origins and stateless MCP", asyn
   assert.equal(calls[0].headers.get("authorization"), "Bearer mock-upstream");
   const full = await connect();
   assert.equal((await full.listTools()).tools.length, 31);
+});
+
+test("fixed token mode is explicit and requires a separate credential", () => {
+  const shared = { MCP_RESOURCE: "https://mcp.example.com/mcp", MCP_FIXED_TOKEN: fixedToken };
+  assert.throws(() => remoteConfig(shared), /MCP_ISSUER/);
+  assert.throws(() => remoteConfig({ ...shared, MCP_AUTH_MODE: "off" }), /MCP_AUTH_MODE/);
+  const env = { ...shared, MCP_AUTH_MODE: "token" };
+  for (const token of [undefined, "", "short", fixedToken + " invalid", fixedToken + "\n"]) {
+    assert.throws(() => remoteConfig({ ...env, MCP_FIXED_TOKEN: token }), /MCP_FIXED_TOKEN/);
+  }
+  assert.throws(() => remoteConfig({ ...env, MAIMEMO_TOKEN: fixedToken }), /MAIMEMO_TOKEN/);
+  assert.ok(!JSON.stringify(remoteConfig(env)).includes(fixedToken));
+});
+
+test("fixed bearer auth rejects unauthenticated calls and preserves read-only access", async (ctx) => {
+  const { service, calls } = mock(() => ({ progress: { finished: 1, total: 5, study_time: 1000 } }), false);
+  const { base, connect } = await fixedRemote(service, ctx);
+  const url = base + "/mcp";
+  for (const path of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"]) {
+    assert.equal((await fetch(base + path)).status, 404);
+  }
+  const headers = { Authorization: "Bearer " + fixedToken };
+  assert.equal((await fetch(url, { headers })).status, 405);
+  assert.equal((await fetch(url, { headers: { ...headers, Origin: "https://evil.invalid" } })).status, 403);
+  for (const credential of [
+    null,
+    "Basic " + fixedToken,
+    "Bearer mock-upstream",
+    "Bearer " + fixedToken.toUpperCase(),
+  ]) {
+    const res = await fetch(credential ? url : url + "?access_token=" + fixedToken, {
+      method: "POST",
+      headers: credential ? { Authorization: credential } : {},
+    });
+    assert.equal(res.status, 401);
+    assert.equal(res.headers.get("www-authenticate"), 'Bearer realm="maimemo"');
+    assert.ok(!(await res.text()).includes(fixedToken));
+  }
+  const client = await connect();
+  const { tools } = await client.listTools();
+  assert.equal(tools.length, 19);
+  assert.ok(tools.every((t) => !t._meta?.securitySchemes));
+  assert.ok(
+    (await client.callTool({ name: "preview_study_change", arguments: { action: "ADD", ids: ["w"] } }))
+      .isError,
+  );
+  assert.equal(calls.length, 0);
+  const result = await client.callTool({ name: "get_study_progress", arguments: {} });
+  assert.equal(result.structuredContent.study_time_ms, 1000);
+  assert.equal(calls[0].headers.get("authorization"), "Bearer mock-upstream");
+  assert.ok(!JSON.stringify({ tools, result }).includes(fixedToken));
 });

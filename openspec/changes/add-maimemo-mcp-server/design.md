@@ -27,7 +27,9 @@
 
 ### 2. 远程只允许本人访问
 
-按 [OpenAI 鉴权指南](https://developers.openai.com/apps-sdk/build/auth/) 复用支持 OAuth 2.1 授权码、PKCE 和资源标识的外部身份服务，采用预注册客户端，提供受保护资源元数据及 401 challenge。配置固定 issuer、MCP resource URL、允许的 subject 和可信签名密钥来源。每次调用验证签名、有效期、issuer、audience、subject 和权限。读取要求 `study.read`，所有写操作的预览和执行再要求 `study.write`。工具元数据描述所需权限。身份配置不全时禁止远程启动。禁止用 URL 中的秘密参数替代授权。
+默认使用 OAuth，按 [OpenAI 鉴权指南](https://developers.openai.com/apps-sdk/build/auth/) 复用支持 OAuth 2.1 授权码、PKCE 和资源标识的外部身份服务，采用预注册客户端，提供受保护资源元数据及 401 challenge。配置固定 issuer、MCP resource URL、允许的 subject 和可信签名密钥来源。每次调用验证签名、有效期、issuer、audience、subject 和权限。读取要求 `study.read`，所有写操作的预览和执行再要求 `study.write`。工具元数据描述所需权限。身份配置不全时禁止远程启动。禁止用 URL 中的秘密参数替代授权。
+
+对于能设置 Authorization 请求头的个人客户端，可显式配置 `MCP_AUTH_MODE=token`。启动时选择一种认证方式。固定令牌模式下使用独立的 `MCP_FIXED_TOKEN`，每次请求比较等长的 SHA-256 摘要，所有持有者共享同一主体，写权限由服务端写开关控制。此模式不加载 JWKS、不提供 OAuth 发现文档或工具权限声明。替换令牌并重启后旧值失效。
 
 本地和远程各自在运行环境中保管墨墨令牌，仅发给固定生产地址 `https://open.maimemo.com/open/api/v1` 下的 `/memo` 与 `/markji` 固定路由，使用 Bearer 认证且不跟随跨域重定向。客户端令牌绝不透传给墨墨。禁止工具指定 URL、认证头或切换账户。日志仅记录内部请求号、工具、阶段、耗时、计数和错误类别，过滤异常对象中的请求配置与正文。
 

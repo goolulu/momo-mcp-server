@@ -7,12 +7,13 @@
 | 项目 | 结果 | 证据和边界 |
 | --- | --- | --- |
 | 安装及编译 | 通过 | 运行 `npm ci`、`npm run build`，无须真实凭证 |
-| 自动化 | 22/22 通过 | `npm test` 使用合成词条、文件和本地签名密钥，不请求真实墨墨账号 |
-| 双端协议 | 通过 | `test/parity.test.mjs` 启动 stdio 子进程与回环 HTTP 服务，比较工具、结构化结果、参数和调用次数。只读 19 个工具、零写入，完整 31 个工具、21 次模拟写入 |
+| 自动化 | 24/24 通过 | `npm test` 使用合成词条、文件和本地签名密钥，不请求真实墨墨账号 |
+| 双端协议 | 通过 | `test/parity.test.mjs` 启动 stdio 子进程与 OAuth、固定 Token 两种回环 HTTP 服务，比较工具、结构化结果、参数和调用次数。只读 19 个工具、零写入，完整 31 个工具、21 次模拟写入 |
 | 上游操作 | 42/42 模拟覆盖 | [墨墨文档](https://open.maimemo.com/api_bundle.yaml) 的方法、路径和顶层参数快照见 `test/openapi-routes.json`，背单词 24 项，记忆卡 18 项。核对了本地 multipart 编码和文件字节，真实上传格式仍待验证 |
 | 远程访问控制 | 本地通过 | 模拟 JWKS，使用实际签名令牌验证 issuer、audience、有效期、本人身份、读写 scope、Host、Origin 和匿名 challenge。未接外部身份提供方，未测试公网 TLS 或 ChatGPT 回调 |
+| 固定 Token | 本地通过 | 用合成凭证启动 HTTP 入口，临时 CODEX_HOME 注册 `--bearer-token-env-var`，Codex app-server 报告 `bearerToken` 并发现 19 个只读工具。更换令牌重启后旧值返回 401，服务日志未出现测试凭证。SDK 测试覆盖错误凭证、禁用 OAuth 发现、只读限制及模拟上游凭证隔离。未通过公网代理或真实账号测试 |
 | Codex 客户端 | 模拟上游通过 | 使用临时 CODEX_HOME 注册只读测试服务，经本机 Codex app-server 发现 19 个工具。进度、今日词表、个人资料、词本列表、牌组列表和单卡查询均返回 content 与 structuredContent。已移除临时注册，未修改常用配置 |
-| 规格 | 通过 | `openspec validate add-maimemo-mcp-server --strict`。35/37 项完成 |
+| 规格 | 通过 | `openspec validate add-maimemo-mcp-server --strict`。36/38 项完成 |
 
 ## 尚待真人账号验收
 

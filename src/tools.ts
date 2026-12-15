@@ -86,7 +86,7 @@ export class Tools {
     readonly previews: Previews,
     private owner: string,
     readonly writable: boolean,
-    private remote = false,
+    private oauth = false,
   ) {}
   add<T extends z.ZodRawShape>(
     name: string,
@@ -109,7 +109,7 @@ export class Tools {
         idempotentHint: mode === Mode.Read,
         openWorldHint: true,
       },
-      ...(this.remote ? { _meta: { securitySchemes: [{ type: "oauth2", scopes }] } } : {}),
+      ...(this.oauth ? { _meta: { securitySchemes: [{ type: "oauth2", scopes }] } } : {}),
     };
     this.tools.set(name, { spec, run: (args) => run(schema.parse(args)) });
   }

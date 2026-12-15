@@ -1,0 +1,341 @@
+{
+  "GET markji/decks/folders": {
+    "allowed": [],
+    "required": []
+  },
+  "GET markji/decks": {
+    "allowed": [
+      "offset",
+      "limit",
+      "folder_id"
+    ],
+    "required": []
+  },
+  "GET markji/decks/{deck}": {
+    "allowed": [
+      "with_root"
+    ],
+    "required": []
+  },
+  "GET markji/decks/{deck}/history/summary": {
+    "allowed": [],
+    "required": []
+  },
+  "GET markji/decks/{deck}/history/versions": {
+    "allowed": [
+      "keyword",
+      "operation",
+      "object_class",
+      "limit",
+      "page_token"
+    ],
+    "required": []
+  },
+  "GET markji/decks/{deck}/history/versions/{revision}/records": {
+    "allowed": [
+      "operation",
+      "object_class",
+      "limit",
+      "page_token"
+    ],
+    "required": []
+  },
+  "GET markji/decks/{deck}/history/records/{snapshot}": {
+    "allowed": [],
+    "required": []
+  },
+  "GET markji/decks/{deck}/chapters": {
+    "allowed": [
+      "updated_time",
+      "with_cards"
+    ],
+    "required": []
+  },
+  "POST markji/decks/{deck}/chapters": {
+    "allowed": [
+      "deck",
+      "name",
+      "order"
+    ],
+    "required": [
+      "deck",
+      "name"
+    ]
+  },
+  "GET markji/decks/{deck}/chapters/{chapter}": {
+    "allowed": [
+      "with_cards",
+      "updated_time"
+    ],
+    "required": []
+  },
+  "POST markji/decks/{deck}/chapters/{chapter}": {
+    "allowed": [
+      "deck",
+      "chapter",
+      "name",
+      "revision"
+    ],
+    "required": [
+      "deck",
+      "chapter",
+      "name"
+    ]
+  },
+  "POST markji/decks/{deck}/chapters/sort": {
+    "allowed": [
+      "deck",
+      "chapter_ids",
+      "revision"
+    ],
+    "required": [
+      "deck",
+      "chapter_ids",
+      "revision"
+    ]
+  },
+  "GET markji/decks/{deck}/cards/{card}": {
+    "allowed": [],
+    "required": []
+  },
+  "POST markji/decks/{deck}/chapters/{chapter}/cards": {
+    "allowed": [
+      "deck",
+      "chapter",
+      "card",
+      "order"
+    ],
+    "required": [
+      "deck",
+      "chapter",
+      "card"
+    ]
+  },
+  "POST markji/decks/{deck_id}/cards/{card_id}": {
+    "allowed": [
+      "deck_id",
+      "card_id",
+      "card"
+    ],
+    "required": [
+      "deck_id",
+      "card_id",
+      "card"
+    ]
+  },
+  "POST markji/decks/{deck}/chapters/{chapter}/cards/move": {
+    "allowed": [
+      "deck",
+      "chapter",
+      "card_ids",
+      "to_chapter_id",
+      "order"
+    ],
+    "required": [
+      "deck",
+      "chapter",
+      "card_ids",
+      "to_chapter_id"
+    ]
+  },
+  "POST markji/files": {
+    "allowed": [
+      "deck_id",
+      "file"
+    ],
+    "required": [
+      "file"
+    ]
+  },
+  "POST markji/files/query": {
+    "allowed": [
+      "ids",
+      "expires"
+    ],
+    "required": [
+      "ids"
+    ]
+  },
+  "GET memo/interpretations": {
+    "allowed": [
+      "voc_id"
+    ],
+    "required": [
+      "voc_id"
+    ]
+  },
+  "POST memo/interpretations": {
+    "allowed": [
+      "interpretation"
+    ],
+    "required": [
+      "interpretation"
+    ]
+  },
+  "POST memo/interpretations/{id}": {
+    "allowed": [
+      "interpretation",
+      "id"
+    ],
+    "required": [
+      "interpretation",
+      "id"
+    ]
+  },
+  "DELETE memo/interpretations/{id}": {
+    "allowed": [],
+    "required": []
+  },
+  "GET memo/notes": {
+    "allowed": [
+      "voc_id"
+    ],
+    "required": [
+      "voc_id"
+    ]
+  },
+  "POST memo/notes": {
+    "allowed": [
+      "note"
+    ],
+    "required": [
+      "note"
+    ]
+  },
+  "POST memo/notes/{id}": {
+    "allowed": [
+      "id",
+      "note"
+    ],
+    "required": [
+      "id",
+      "note"
+    ]
+  },
+  "DELETE memo/notes/{id}": {
+    "allowed": [],
+    "required": []
+  },
+  "GET memo/notepads": {
+    "allowed": [
+      "limit",
+      "offset",
+      "ids"
+    ],
+    "required": []
+  },
+  "POST memo/notepads": {
+    "allowed": [
+      "notepad"
+    ],
+    "required": [
+      "notepad"
+    ]
+  },
+  "GET memo/notepads/{id}": {
+    "allowed": [],
+    "required": []
+  },
+  "POST memo/notepads/{id}": {
+    "allowed": [
+      "notepad",
+      "id"
+    ],
+    "required": [
+      "notepad",
+      "id"
+    ]
+  },
+  "DELETE memo/notepads/{id}": {
+    "allowed": [],
+    "required": []
+  },
+  "GET memo/phrases": {
+    "allowed": [
+      "voc_id"
+    ],
+    "required": [
+      "voc_id"
+    ]
+  },
+  "POST memo/phrases": {
+    "allowed": [
+      "phrase"
+    ],
+    "required": [
+      "phrase"
+    ]
+  },
+  "POST memo/phrases/{id}": {
+    "allowed": [
+      "phrase",
+      "id"
+    ],
+    "required": [
+      "phrase",
+      "id"
+    ]
+  },
+  "DELETE memo/phrases/{id}": {
+    "allowed": [],
+    "required": []
+  },
+  "POST memo/study/get_study_progress": {
+    "allowed": [],
+    "required": []
+  },
+  "POST memo/study/get_today_items": {
+    "allowed": [
+      "is_finished",
+      "is_new",
+      "voc_ids",
+      "spellings",
+      "limit"
+    ],
+    "required": []
+  },
+  "POST memo/study/query_study_records": {
+    "allowed": [
+      "next_study_date",
+      "voc_ids",
+      "spellings",
+      "tags",
+      "as_count",
+      "limit"
+    ],
+    "required": []
+  },
+  "POST memo/study/add_words": {
+    "allowed": [
+      "words",
+      "advance"
+    ],
+    "required": [
+      "words",
+      "advance"
+    ]
+  },
+  "POST memo/study/advance_study": {
+    "allowed": [
+      "voc_ids"
+    ],
+    "required": [
+      "voc_ids"
+    ]
+  },
+  "GET memo/vocabulary": {
+    "allowed": [
+      "spelling"
+    ],
+    "required": [
+      "spelling"
+    ]
+  },
+  "POST memo/vocabulary/query": {
+    "allowed": [
+      "spellings",
+      "ids"
+    ],
+    "required": []
+  }
+}

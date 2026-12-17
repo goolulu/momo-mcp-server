@@ -15,16 +15,20 @@ const fields = {
 };
 type Kind = keyof typeof fields;
 const summary = item.extend({ title: text, status: str, type: str });
+const notepadRowType = z.enum(["CHAPTER", "WORD"]);
+const notepadRowFields = { chapter: z.string(), word: z.string().optional() };
+const notepadRow = z.union([
+  z.looseObject({ type: notepadRowType, data: z.object(notepadRowFields) }),
+  z.looseObject({ type: notepadRowType, ...notepadRowFields }).transform(({ chapter, word, ...rest }) => ({
+    ...rest,
+    data: { chapter, ...(word === undefined ? {} : { word }) },
+  })),
+]);
 const book = summary.extend({
   brief: z.string(),
   content: z.string(),
   tags,
-  list: z.array(
-    z.looseObject({
-      type: z.enum(["CHAPTER", "WORD"]),
-      data: z.object({ chapter: z.string(), word: z.string().optional() }),
-    }),
-  ),
+  list: z.array(notepadRow),
 });
 const choices = z.enum(["CREATE", "UPDATE", "DELETE"]);
 

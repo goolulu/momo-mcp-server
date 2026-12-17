@@ -93,3 +93,34 @@ test("unverified delete and remote creation quota", async () => {
   );
   assert.equal(calls.filter((x) => x.method === "POST").length, 1);
 });
+
+test("notepad reads and update previews accept flat and legacy nested entries", async () => {
+  const row = {
+    id: "content",
+    status: "UNPUBLISHED",
+    type: "NOTEPAD",
+    ...docs.notepad,
+    list: [
+      { type: "CHAPTER", chapter: "A" },
+      { type: "WORD", chapter: "A", word: "red" },
+      { type: "WORD", data: { chapter: "A", word: "blue" } },
+    ],
+  };
+  const { calls, call } = mock(() => ({ notepad: row }));
+  const { notepad } = await call("get_notepad", { id: row.id });
+  assert.deepEqual(notepad.list, [
+    { type: "CHAPTER", data: { chapter: "A" } },
+    { type: "WORD", data: { chapter: "A", word: "red" } },
+    { type: "WORD", data: { chapter: "A", word: "blue" } },
+  ]);
+  const preview = await call("preview_notepad_change", {
+    action: "UPDATE",
+    id: row.id,
+    fields: { content: "# A\nred\nblue\ngreen" },
+  });
+  assert.ok(preview.preview_id);
+  assert.ok(calls.every(({ method }) => method === "GET"));
+
+  row.list = [{ type: "WORD", word: "missing chapter" }];
+  await call("get_notepad", { id: row.id }, "INVALID_RESPONSE");
+});
